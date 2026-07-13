@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "sounds": {
+    "wav_file": {
+      "common": {
+        "file_name": "%file%"
+      }
+    }
+  }
+}

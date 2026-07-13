@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "flows": {
+    "send_audio_to_call": {
+      "common_to_parent": {
+        "call_ids": [
+          "%parent_call_id%"
+        ]
+      }
+    }
+  }
+}

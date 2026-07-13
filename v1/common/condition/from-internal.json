@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "conditions": {
+    "from_internal": {
+      "common": {}
+    }
+  }
+}

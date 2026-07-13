@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "flows": {
+    "receive_audio_from_call": {
+      "common_from_parent": {
+        "call_ids": [
+          "%parent_call_id%"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "flows": {
+    "hangup": {
+      "common": {
+        "reason": "dial plan complete"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "flows": {
+    "wait_for_listener_to_start": {
+      "common_1s": {
+        "timeout_seconds": 1
+      }
+    }
+  }
+}

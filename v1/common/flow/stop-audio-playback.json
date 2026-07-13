@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
+  "flows": {
+    "stop_audio_playback": {
+      "common_silence": {
+        "silence_player": true,
+        "audio_player": false
+      },
+      "common_all": {
+        "silence_player": true,
+        "audio_player": true
+      },
+      "common": {
+        "silence_player": false,
+        "audio_player": true
+      }
+    }
+  }
+}
