@@ -1,84 +1,100 @@
 {
   "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
-  "flows": {
-    "answer": {
-      "voicemail_answer": {}
+  "description": "Voicemail: answer, greeting, record the message, raise the message-waiting indicator after hangup, then run the notify slot (e.g. a send_email flow).",
+  "params": {
+    "greeting_file": {
+      "type": "string",
+      "description": "WAV file (realm files storage) played as the greeting.",
+      "default": "voicemail_greeting.wav"
     },
-    "sound": {
-      "voicemail_greeting": {
-        "sound": "sounds/wav_file/voicemail_greeting"
-      }
-    },
-    "record_call": {
-      "voicemail_message": {
-        "file": "voicemail/%voicemail_mailbox%/%recording_id%.wav",
-        "direction": "incoming"
-      }
-    },
-    "set_hangup_task": {
-      "voicemail_on_end": {
-        "dial_plan": [
-          "flows/sub_flow/voicemail_finish"
-        ]
-      }
-    },
-    "wait": {
-      "voicemail_max_message": {
-        "milliseconds": 120000
-      }
-    },
-    "stop_recording": {
-      "voicemail_stop": {}
-    },
-    "set_message_waiting": {
-      "voicemail_mwi": {
-        "extension": "%voicemail_mailbox%",
-        "new_messages": "1",
-        "old_messages": "0"
-      }
-    },
-    "send_email": {
-      "voicemail_email": {
-        "to": "%voicemail_email_to%",
-        "subject": "New voicemail for %voicemail_mailbox% from %caller%",
-        "body": "Mailbox %voicemail_mailbox% received a new voicemail from %caller%. The message is attached as a WAV file (realm storage path: %recording_file%).",
-        "attachment": "%recording_file%"
-      }
-    },
-    "hangup": {
-      "voicemail_done": {
-        "reason": "voicemail: message recorded"
-      }
-    },
-    "sub_flow": {
-      "voicemail_take_message": {
-        "dial_plan": [
-          "flows/answer/voicemail_answer",
-          "flows/sound/voicemail_greeting",
-          "flows/record_call/voicemail_message",
-          "flows/set_hangup_task/voicemail_on_end",
-          "flows/wait/voicemail_max_message",
-          "flows/hangup/voicemail_done"
-        ]
-      },
-      "voicemail_finish": {
-        "dial_plan": [
-          "flows/stop_recording/voicemail_stop",
-          "flows/set_message_waiting/voicemail_mwi",
-          "flows/sub_flow/voicemail_notify"
-        ]
-      },
-      "voicemail_notify": {
-        "dial_plan": [
-          "!flows/send_email/voicemail_email"
-        ]
+    "max_message_ms": {
+      "type": "number",
+      "description": "Maximum message duration in milliseconds.",
+      "default": 120000
+    }
+  },
+  "slots": {
+    "notify": {
+      "description": "Runs post-hangup after the message is stored and MWI is raised. The recorded file path is in %recording_file%, the mailbox in %mailbox%."
+    }
+  },
+  "exports": {
+    "take_message": {
+      "description": "Answer, play the greeting and record a message for the mailbox.",
+      "flow": "flows/sub_flow/take_message",
+      "args": {
+        "mailbox": {
+          "description": "Mailbox (extension number) the message is stored under and whose message-waiting indicator is raised."
+        }
       }
     }
   },
   "sounds": {
     "wav_file": {
-      "voicemail_greeting": {
-        "file_name": "voicemail_greeting.wav"
+      "greeting": {
+        "file_name": "${greeting_file}"
+      }
+    }
+  },
+  "flows": {
+    "answer": {
+      "answer": {}
+    },
+    "sound": {
+      "greeting": {
+        "sound": "sounds/wav_file/greeting"
+      }
+    },
+    "record_call": {
+      "message": {
+        "file": "voicemail/%mailbox%/%recording_id%.wav",
+        "direction": "incoming"
+      }
+    },
+    "set_hangup_task": {
+      "on_end": {
+        "dial_plan": [
+          "flows/sub_flow/finish"
+        ]
+      }
+    },
+    "wait": {
+      "max_message": {
+        "milliseconds": "${max_message_ms}"
+      }
+    },
+    "stop_recording": {
+      "stop": {}
+    },
+    "set_message_waiting": {
+      "mwi": {
+        "extension": "%mailbox%",
+        "new_messages": "1",
+        "old_messages": "0"
+      }
+    },
+    "hangup": {
+      "done": {
+        "reason": "voicemail: message recorded"
+      }
+    },
+    "sub_flow": {
+      "take_message": {
+        "dial_plan": [
+          "flows/answer/answer",
+          "flows/sound/greeting",
+          "flows/record_call/message",
+          "flows/set_hangup_task/on_end",
+          "flows/wait/max_message",
+          "flows/hangup/done"
+        ]
+      },
+      "finish": {
+        "dial_plan": [
+          "flows/stop_recording/stop",
+          "flows/set_message_waiting/mwi",
+          "slots/notify"
+        ]
       }
     }
   }

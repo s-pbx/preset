@@ -1,8 +1,0 @@
-{
-  "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
-  "conditions": {
-    "dialed_internal": {
-      "common": {}
-    }
-  }
-}

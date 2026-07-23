@@ -1,7 +1,213 @@
 {
   "$schema": "https://schema.spbx.tel/v1/structs.realm.lib",
-  "imports": [
-    "preset://common",
-    "preset://default"
-  ]
+  "description": "Standard building blocks: answer/hangup, hold and busy audio, call bridging, and the default internal/external dialing plan.",
+  "exports": {
+    "answer": {
+      "description": "Answer the call.",
+      "flow": "flows/answer/answer"
+    },
+    "hangup": {
+      "description": "Hang up with reason 'dial plan complete'.",
+      "flow": "flows/hangup/done"
+    },
+    "busy": {
+      "description": "Play three busy-tone cycles.",
+      "flow": "flows/sound/busy"
+    },
+    "beep_player": {
+      "description": "Start a silence player that beeps every 5 seconds until stopped.",
+      "flow": "flows/silence_player/beeping"
+    },
+    "stop_silence": {
+      "description": "Stop the silence player (sound playback keeps running).",
+      "flow": "flows/stop_audio_playback/silence"
+    },
+    "stop_sounds": {
+      "description": "Stop active sound playback (the silence player keeps running).",
+      "flow": "flows/stop_audio_playback/sounds"
+    },
+    "stop_all": {
+      "description": "Stop the silence player and active sound playback.",
+      "flow": "flows/stop_audio_playback/all"
+    },
+    "wav": {
+      "description": "Play a WAV file from the realm storage.",
+      "flow": "flows/sound/wav",
+      "args": {
+        "file": {
+          "description": "WAV file (realm files storage) to play."
+        }
+      }
+    },
+    "wait_1s": {
+      "description": "Wait one second.",
+      "flow": "flows/wait/one_second"
+    },
+    "wait_for_listener_start": {
+      "description": "Wait up to one second for a listener to start.",
+      "flow": "flows/wait_for_listener_to_start/one_second"
+    },
+    "wait_for_listener_stop": {
+      "description": "Wait until every listener stopped.",
+      "flow": "flows/wait_for_listener_to_stop/default"
+    },
+    "connect": {
+      "description": "Bridge audio with the parent call (both directions), wait for the bridge to end, hang up.",
+      "flow": "flows/sub_flow/connect"
+    },
+    "internal_dialing": {
+      "description": "Default plan for calls from internal extensions: ringback beeps, then dial the extension (internal) or the number (external).",
+      "flow": "flows/if/internal_dialing"
+    }
+  },
+  "flows": {
+    "answer": {
+      "answer": {}
+    },
+    "hangup": {
+      "done": {
+        "reason": "dial plan complete"
+      }
+    },
+    "sound": {
+      "busy": {
+        "sounds": [
+          "sounds/analog_signaling_generator/busy",
+          "sounds/analog_signaling_generator/busy",
+          "sounds/analog_signaling_generator/busy"
+        ]
+      },
+      "wav": {
+        "sound": "sounds/wav_file/generic"
+      }
+    },
+    "silence_player": {
+      "beeping": {
+        "sounds": [
+          "sounds/analog_signaling_generator/beep"
+        ]
+      }
+    },
+    "stop_audio_playback": {
+      "silence": {
+        "silence_player": true,
+        "audio_player": false
+      },
+      "sounds": {
+        "silence_player": false,
+        "audio_player": true
+      },
+      "all": {
+        "silence_player": true,
+        "audio_player": true
+      }
+    },
+    "wait": {
+      "one_second": {
+        "milliseconds": 1000
+      }
+    },
+    "wait_for_listener_to_start": {
+      "one_second": {
+        "timeout_seconds": 1
+      }
+    },
+    "wait_for_listener_to_stop": {
+      "default": {}
+    },
+    "send_audio_to_call": {
+      "to_parent": {
+        "call_ids": [
+          "%parent_call_id%"
+        ]
+      }
+    },
+    "receive_audio_from_call": {
+      "from_parent": {
+        "call_ids": [
+          "%parent_call_id%"
+        ]
+      }
+    },
+    "sub_flow": {
+      "connect": {
+        "dial_plan": [
+          "flows/send_audio_to_call/to_parent",
+          "flows/receive_audio_from_call/from_parent",
+          "flows/wait_for_listener_to_stop/default",
+          "flows/hangup/done"
+        ]
+      }
+    },
+    "dial": {
+      "internal": {
+        "internal_target": [
+          "extensions/%dialed%"
+        ],
+        "dial_plan": [
+          "flows/sub_flow/connect"
+        ]
+      },
+      "external": {
+        "target": [
+          "%dialed%"
+        ],
+        "dial_plan": [
+          "flows/sub_flow/connect"
+        ]
+      }
+    },
+    "if": {
+      "route_target": {
+        "condition": "conditions/dialed_internal/default",
+        "then": [
+          "flows/dial/internal"
+        ],
+        "else": [
+          "flows/dial/external"
+        ]
+      },
+      "internal_dialing": {
+        "condition": "conditions/from_internal/default",
+        "then": [
+          "flows/answer/answer",
+          "flows/silence_player/beeping",
+          "flows/if/route_target",
+          "flows/stop_audio_playback/silence",
+          "flows/wait_for_listener_to_start/one_second",
+          "flows/wait_for_listener_to_stop/default",
+          "flows/hangup/done"
+        ]
+      }
+    }
+  },
+  "sounds": {
+    "analog_signaling_generator": {
+      "beep": {
+        "amplitude": 0.5,
+        "frequency_hz": 425,
+        "duration_ms": 1000,
+        "pause_ms": 4000
+      },
+      "busy": {
+        "amplitude": 0.5,
+        "frequency_hz": 425,
+        "duration_ms": 480,
+        "pause_ms": 480
+      }
+    },
+    "wav_file": {
+      "generic": {
+        "file_name": "%file%"
+      }
+    }
+  },
+  "conditions": {
+    "dialed_internal": {
+      "default": {}
+    },
+    "from_internal": {
+      "default": {}
+    }
+  }
 }
